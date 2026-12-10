@@ -3,3 +3,5 @@ python-dotenv
 sounddevice
 scipy
 argparse
+pyttsx3
+supertonic
