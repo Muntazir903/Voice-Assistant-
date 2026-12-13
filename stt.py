@@ -1,8 +1,12 @@
-import logging
 import time
+from collections import deque
+from math import ceil
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from silero_vad import load_silero_vad
+import numpy as np
+import torch
 
 import sounddevice as sd
 from scipy.io.wavfile import write
@@ -19,8 +23,21 @@ import models
 # Audio configuration
 SAMPLE_RATE = 16000
 CHANNELS = 1
-DEFAULT_DURATION = 10.0
+DEFAULT_DURATION = 5.0
 AUDIO_DTYPE = "int16"
+
+# Silero VAD configuration
+FRAME_SIZE = 512
+FRAME_DURATION = FRAME_SIZE / SAMPLE_RATE
+
+SPEECH_THRESHOLD = 0.5
+SILENCE_THRESHOLD = 0.35
+
+SILENCE_DURATION = 3.0
+START_TIMEOUT = 10.0
+MAX_RECORDING_DURATION = 30.0
+PRE_ROLL_DURATION = 0.3
+
 
 RECORDINGS_DIR = utility.BASE_DIR / "recordings"
 
@@ -42,43 +59,163 @@ class SpeechRecognizer:
     def __init__(self, client: Groq):
         self.client = client
         self.model = models.GROQ_STT_MODEL
-
+        
+        logger.info("Loading Silero VAD model")
+        
+        try: 
+            self.vad_model = load_silero_vad()
+        except Exception as e:
+            logger.error("Failed to load Silero VAD model: %s", e)
+            raise
+        
+        logger.info("Silero VAD initialized successfully")    
+        
     def record_audio(
         self,
-        duration: float = DEFAULT_DURATION,
-    ) -> Path:
+        max_duration: float = MAX_RECORDING_DURATION,
+        silence_duration: float = SILENCE_DURATION,
+        start_timeout: float = START_TIMEOUT,    ) -> Path:
         """Record audio from the default microphone and save it as WAV."""
 
-        if duration <= 0:
-            raise ValueError("Recording duration must be greater than zero.")
+        
+        if max_duration <= 0:
+            raise ValueError("Maximum recording duration must be positive.")
+
+        if silence_duration <= 0 or start_timeout <= 0:
+            raise ValueError("Timeout values must be positive.")
 
         RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
+
+        pre_roll_frames = max(
+            1,
+            ceil(PRE_ROLL_DURATION / FRAME_DURATION),
+        )
+
+        silence_frames_required = max(
+            1,
+            ceil(silence_duration / FRAME_DURATION),
+        )
+
+        max_frames = ceil(
+            max_duration * SAMPLE_RATE / FRAME_SIZE
+        )
+
+        pre_roll = deque(maxlen=pre_roll_frames)
+        recorded_frames = []
+
+        speech_started = False
+        silence_frames = 0
+        total_recorded_frames = 0
+
+        start_time = time.monotonic()
+
+        self.vad_model.reset_states()
+
+        logger.info("Listening for speech...")
+
+        try:
+            with sd.InputStream(
+                samplerate=SAMPLE_RATE,
+                channels=CHANNELS,
+                dtype=AUDIO_DTYPE,
+                blocksize=FRAME_SIZE,
+            ) as stream:
+
+                while True:
+                    audio_chunk, overflowed = stream.read(FRAME_SIZE)
+
+                    if overflowed:
+                        logger.warning("Audio input overflow detected.")
+
+                    audio_float = (
+                        audio_chunk[:, 0].astype(np.float32) / 32768.0
+                    )
+
+                    audio_tensor = torch.from_numpy(audio_float)
+
+                    speech_probability = self.vad_model(
+                        audio_tensor,
+                        SAMPLE_RATE,
+                    ).item()
+
+                    if not speech_started:
+                        pre_roll.append(audio_chunk.copy())
+
+                        if speech_probability >= SPEECH_THRESHOLD:
+                            speech_started = True
+                            recorded_frames.extend(pre_roll)
+
+                            total_recorded_frames = len(recorded_frames)
+
+                            print("Speech detected. Recording...")
+
+                            logger.info(
+                                "Speech detected. Probability: %.3f",
+                                speech_probability,
+                            )
+
+                        elif time.monotonic() - start_time >= start_timeout:
+                            raise RuntimeError(
+                                "No speech detected. Please try again."
+                            )
+
+                        continue
+
+                    # Speech has started: preserve subsequent audio.
+                    recorded_frames.append(audio_chunk.copy())
+                    total_recorded_frames += 1
+
+                    if speech_probability < SILENCE_THRESHOLD:
+                        silence_frames += 1
+                    else:
+                        silence_frames = 0
+
+                    if silence_frames >= silence_frames_required:
+                        logger.info(
+                            "Speech ended after %.2f seconds of silence.",
+                            silence_duration,
+                        )
+                        break
+
+                    if total_recorded_frames >= max_frames:
+                        logger.warning(
+                            "Maximum recording duration reached."
+                        )
+                        break
+
+        except sd.PortAudioError as error:
+            logger.exception("Microphone recording failed.")
+            raise RuntimeError(
+                f"Unable to record audio: {error}"
+            ) from error
+
+        finally:
+            self.vad_model.reset_states()
+
+        if not recorded_frames:
+            raise RuntimeError("No audio was recorded.")
+
+        # Combine frames into a single WAV-compatible array.
+        audio = np.concatenate(recorded_frames, axis=0)
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         audio_path = RECORDINGS_DIR / f"recording_{timestamp}.wav"
 
-        logger.info("Recording started. Duration: %.1f seconds", duration)
+        write(
+            str(audio_path),
+            SAMPLE_RATE,
+            audio,
+        )
 
-        try:
-            audio = sd.rec(
-                int(duration * SAMPLE_RATE),
-                samplerate=SAMPLE_RATE,
-                channels=CHANNELS,
-                dtype=AUDIO_DTYPE,
-            )
-            sd.wait()
+        duration = len(audio) / SAMPLE_RATE
 
-            write(
-                str(audio_path),
-                SAMPLE_RATE,
-                audio,
-            )
+        logger.info(
+            "Recording saved: %s | Duration: %.2f seconds",
+            audio_path.name,
+            duration,
+        )
 
-        except (sd.PortAudioError, OSError) as error:
-            logger.exception("Microphone recording failed.")
-            raise RuntimeError(f"Unable to record audio: {error}") from error
-
-        logger.info("Recording saved: %s", audio_path.name)
+        print(f"Recording completed: {duration:.2f} seconds")
 
         return audio_path
 
@@ -161,3 +298,5 @@ class SpeechRecognizer:
             raise RuntimeError(
                 f"Groq API returned HTTP {error.status_code}."
             ) from error
+
+    

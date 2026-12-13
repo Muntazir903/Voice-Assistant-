@@ -5,3 +5,6 @@ scipy
 argparse
 pyttsx3
 supertonic
+silero-vad
+torch
+numpy
