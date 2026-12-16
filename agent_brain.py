@@ -17,7 +17,7 @@ MODEL = models.GROQ_LLM_MODEL
 MAX_HISTORY_TURNS = 10
 MAX_COMPLETION_TOKENS = 500
 
-logger = utility.log_config("agent_brain.log")
+logger = utility.log_config()
 
 # Structured response schema
 RESPONSE_SCHEMA = {

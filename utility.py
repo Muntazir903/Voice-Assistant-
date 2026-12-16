@@ -11,13 +11,16 @@ load_dotenv(BASE_DIR / ".env")
 API_KEY = os.getenv("GROQ_API_KEY")
 
 
-def log_config(dir: str):
+def log_config():
+    logs_dir = BASE_DIR / "logs"
+    logs_dir.mkdir(exist_ok=True)
+    
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(message)s",
         handlers=[
             logging.StreamHandler(),
-            logging.FileHandler(BASE_DIR / dir),
+            logging.FileHandler(logs_dir / "app.log"),
         ],
     )
 

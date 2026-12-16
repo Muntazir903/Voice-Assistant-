@@ -3,7 +3,7 @@ from stt import SpeechRecognizer
 from tts import SpeechSynthesizer
 from agent_brain import VoiceAgent
 
-logger = utility.log_config("voice_assistant.log")
+logger = utility.log_config()
 
 
 class VoiceAssistant:

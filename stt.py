@@ -20,28 +20,9 @@ from groq import (
 import utility
 import models
 
-# Audio configuration
-SAMPLE_RATE = 16000
-CHANNELS = 1
-DEFAULT_DURATION = 5.0
-AUDIO_DTYPE = "int16"
-
-# Silero VAD configuration
-FRAME_SIZE = 512
-FRAME_DURATION = FRAME_SIZE / SAMPLE_RATE
-
-SPEECH_THRESHOLD = 0.5
-SILENCE_THRESHOLD = 0.35
-
-SILENCE_DURATION = 3.0
-START_TIMEOUT = 10.0
-MAX_RECORDING_DURATION = 30.0
-PRE_ROLL_DURATION = 0.3
-
-
 RECORDINGS_DIR = utility.BASE_DIR / "recordings"
 
-logger = utility.log_config("stt.log")
+logger = utility.log_config()
 
 
 @dataclass(frozen=True)
@@ -72,9 +53,10 @@ class SpeechRecognizer:
         
     def record_audio(
         self,
-        max_duration: float = MAX_RECORDING_DURATION,
-        silence_duration: float = SILENCE_DURATION,
-        start_timeout: float = START_TIMEOUT,    ) -> Path:
+        max_duration: float = models.VAD_MAX_RECORDING_DURATION,
+        silence_duration: float = models.VAD_SILENCE_DURATION,
+        start_timeout: float = models.VAD_START_TIMEOUT,
+    ) -> Path:
         """Record audio from the default microphone and save it as WAV."""
 
         
@@ -88,16 +70,16 @@ class SpeechRecognizer:
 
         pre_roll_frames = max(
             1,
-            ceil(PRE_ROLL_DURATION / FRAME_DURATION),
+            ceil(models.VAD_PRE_ROLL_DURATION / models.FRAME_DURATION),
         )
 
         silence_frames_required = max(
             1,
-            ceil(silence_duration / FRAME_DURATION),
+            ceil(silence_duration / models.FRAME_DURATION),
         )
 
         max_frames = ceil(
-            max_duration * SAMPLE_RATE / FRAME_SIZE
+            max_duration * models.SAMPLE_RATE / models.VAD_FRAME_SIZE
         )
 
         pre_roll = deque(maxlen=pre_roll_frames)
@@ -115,14 +97,14 @@ class SpeechRecognizer:
 
         try:
             with sd.InputStream(
-                samplerate=SAMPLE_RATE,
-                channels=CHANNELS,
-                dtype=AUDIO_DTYPE,
-                blocksize=FRAME_SIZE,
+                samplerate=models.SAMPLE_RATE,
+                channels=models.CHANNELS,
+                dtype=models.AUDIO_DTYPE,
+                blocksize=models.VAD_FRAME_SIZE,
             ) as stream:
 
                 while True:
-                    audio_chunk, overflowed = stream.read(FRAME_SIZE)
+                    audio_chunk, overflowed = stream.read(models.VAD_FRAME_SIZE)
 
                     if overflowed:
                         logger.warning("Audio input overflow detected.")
@@ -135,13 +117,13 @@ class SpeechRecognizer:
 
                     speech_probability = self.vad_model(
                         audio_tensor,
-                        SAMPLE_RATE,
+                        models.SAMPLE_RATE,
                     ).item()
 
                     if not speech_started:
                         pre_roll.append(audio_chunk.copy())
 
-                        if speech_probability >= SPEECH_THRESHOLD:
+                        if speech_probability >= models.VAD_SPEECH_THRESHOLD:
                             speech_started = True
                             recorded_frames.extend(pre_roll)
 
@@ -165,7 +147,7 @@ class SpeechRecognizer:
                     recorded_frames.append(audio_chunk.copy())
                     total_recorded_frames += 1
 
-                    if speech_probability < SILENCE_THRESHOLD:
+                    if speech_probability < models.VAD_SILENCE_THRESHOLD:
                         silence_frames += 1
                     else:
                         silence_frames = 0
@@ -203,11 +185,11 @@ class SpeechRecognizer:
 
         write(
             str(audio_path),
-            SAMPLE_RATE,
+            models.SAMPLE_RATE,
             audio,
         )
 
-        duration = len(audio) / SAMPLE_RATE
+        duration = len(audio) / models.SAMPLE_RATE
 
         logger.info(
             "Recording saved: %s | Duration: %.2f seconds",

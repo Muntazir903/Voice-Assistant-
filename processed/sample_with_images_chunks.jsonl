@@ -1,0 +1,18 @@
+{"chunk_id": 0, "text": "Sample PDF with Images This document contains sample images for testing PDF rendering. sample-birch-400x300.jpg sample-blue-100x75.jpg sample-blue-200x200.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 1, "extraction_method": "native"}}
+{"chunk_id": 1, "text": "sample-blue-400x300.jpg sample-city-park-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 2, "extraction_method": "native"}}
+{"chunk_id": 2, "text": "sample-clouds-400x300.jpg sample-green-100x75.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 3, "extraction_method": "native"}}
+{"chunk_id": 3, "text": "sample-green-200x200.jpg sample-green-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 4, "extraction_method": "native"}}
+{"chunk_id": 4, "text": "sample-red-100x75.jpg sample-red-200x200.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 5, "extraction_method": "native"}}
+{"chunk_id": 5, "text": "sample-red-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 6, "extraction_method": "ocr"}}
+{"chunk_id": 6, "text": "sample-birch-400x300.jpg sample-blue-100x75.jpg sample-blue-200x200.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 7, "extraction_method": "native"}}
+{"chunk_id": 7, "text": "sample-blue-400x300.jpg sample-city-park-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 8, "extraction_method": "native"}}
+{"chunk_id": 8, "text": "sample-clouds-400x300.jpg sample-green-100x75.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 9, "extraction_method": "native"}}
+{"chunk_id": 9, "text": "sample-green-200x200.jpg sample-green-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 10, "extraction_method": "native"}}
+{"chunk_id": 10, "text": "sample-red-100x75.jpg sample-red-200x200.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 11, "extraction_method": "native"}}
+{"chunk_id": 11, "text": "sample-red-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 12, "extraction_method": "ocr"}}
+{"chunk_id": 12, "text": "sample-birch-400x300.jpg sample-blue-100x75.jpg sample-blue-200x200.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 13, "extraction_method": "native"}}
+{"chunk_id": 13, "text": "sample-blue-400x300.jpg sample-city-park-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 14, "extraction_method": "native"}}
+{"chunk_id": 14, "text": "sample-clouds-400x300.jpg sample-green-100x75.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 15, "extraction_method": "native"}}
+{"chunk_id": 15, "text": "sample-green-200x200.jpg sample-green-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 16, "extraction_method": "native"}}
+{"chunk_id": 16, "text": "sample-red-100x75.jpg sample-red-200x200.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 17, "extraction_method": "native"}}
+{"chunk_id": 17, "text": "sample-red-400x300.jpg", "metadata": {"source": "sample_with_images.pdf", "page_number": 18, "extraction_method": "ocr"}}

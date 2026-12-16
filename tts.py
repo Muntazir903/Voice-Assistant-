@@ -12,7 +12,7 @@ import models
 SAMPLE_RATE = 44100
 OUTPUT_DIR = utility.BASE_DIR / "recordings" / "tts"
 
-logger = utility.log_config("tts.log")
+logger = utility.log_config()
 
 
 class SpeechSynthesizer:
